@@ -1,0 +1,103 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        Int      @id @default(autoincrement())
+  email     String   @unique
+  password  String
+  name      String?
+  avatar    String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  papers    Paper[]
+  projects  Project[]
+  journalSelections JournalSelection[]
+}
+
+model Paper {
+  id        Int      @id @default(autoincrement())
+  title     String
+  authors   String
+  journal   String?
+  status    String   // PUBLISHED, UNDER_REVIEW, IN_PREPARATION
+  year      Int?
+  month     Int?
+  if        Float?
+  quartile  String?  // Q1, Q2, Q3, Q4
+  casQuartile String? // CAS Quartile
+  authorRole String? // FIRST, CO_FIRST, CORRESPONDING, ORDINARY
+  publicationType String? // JOURNAL, CONFERENCE
+  userId    Int
+  user      User     @relation(fields: [userId], references: [id])
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+  column    String? // data, drafting, polishing, selecting
+  chineseCore String? // 北大核心, 南大核心, CSCD, CSSCI (comma separated)
+  priority  String? // HIGH, MEDIUM, LOW
+
+  // For Under Review
+  history   SubmissionRecord[]
+}
+
+model Journal {
+  id          Int      @id @default(autoincrement())
+  name        String   @unique
+  issn        String?  @unique
+  impactFactor Float?
+  jcrQuartile String?  // Q1, Q2, Q3, Q4
+  casQuartile String?  // 1区, 2区, 3区, 4区
+  updatedAt   DateTime @updatedAt
+}
+
+model SubmissionRecord {
+  id        Int      @id @default(autoincrement())
+  paperId   Int
+  paper     Paper    @relation(fields: [paperId], references: [id], onDelete: Cascade)
+  journal   String
+  status    String   // SUBMITTED, REVIEW, REVISION, REJECTED, ACCEPTED
+  date      DateTime
+  reason    String?  // Rejection reason
+  createdAt DateTime @default(now())
+}
+
+model Project {
+  id        Int      @id @default(autoincrement())
+  name      String
+  code      String?
+  category  String   // HORIZONTAL, VERTICAL
+  role      String   // LEADER, PARTICIPANT
+  totalFund Float?
+  usedFund  Float?   @default(0)
+  source    String?
+  startDate String?
+  endDate   String?
+  status    String   // ACTIVE, COMPLETED
+  userId    Int
+  user      User     @relation(fields: [userId], references: [id])
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model JournalSelection {
+  id          Int      @id @default(autoincrement())
+  paperTitle  String
+  journalName String
+  jcrQuartile String?  // Q1, Q2, Q3, Q4
+  casQuartile String?  // 1区, 2区, 3区, 4区
+  impactFactor Float?
+  isOA        String   // YES, NO, OPTIONAL
+  userId      Int
+  user        User     @relation(fields: [userId], references: [id])
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
